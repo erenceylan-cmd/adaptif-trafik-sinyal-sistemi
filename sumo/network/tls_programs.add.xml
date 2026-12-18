@@ -1,11 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <additional>
-  <tlLogic id="GS_cluster_12470859312_2362602486_9650199440" type="static" programID="normal" offset="0">
-    <phase duration="50" state="GggrrrGGg" />
-    <phase duration="3" state="yyyrrrGyy" />
-    <phase duration="30" state="rrrGGgGrr" />
-    <phase duration="3" state="rrryyyGrr" />
-  </tlLogic>
   <tlLogic id="GS_cluster_12470859312_2362602486_9650199440" type="static" programID="main_priority" offset="0">
     <phase duration="65" state="GggrrrGGg" />
     <phase duration="3" state="yyyrrrGyy" />
@@ -18,11 +12,11 @@
     <phase duration="45" state="rrrGGgGrr" />
     <phase duration="3" state="rrryyyGrr" />
   </tlLogic>
-  <tlLogic id="GS_cluster_3791341333_9650215133" type="static" programID="normal" offset="0">
-    <phase duration="50" state="GgrG" />
-    <phase duration="3" state="Gyry" />
-    <phase duration="30" state="GrGr" />
-    <phase duration="3" state="Gryr" />
+  <tlLogic id="GS_cluster_12470859312_2362602486_9650199440" type="static" programID="normal" offset="0">
+    <phase duration="50" state="GggrrrGGg" />
+    <phase duration="3" state="yyyrrrGyy" />
+    <phase duration="30" state="rrrGGgGrr" />
+    <phase duration="3" state="rrryyyGrr" />
   </tlLogic>
   <tlLogic id="GS_cluster_3791341333_9650215133" type="static" programID="main_priority" offset="0">
     <phase duration="65" state="GgrG" />
@@ -36,12 +30,11 @@
     <phase duration="45" state="GrGr" />
     <phase duration="3" state="Gryr" />
   </tlLogic>
-  <tlLogic id="cluster_2373663197_3791797691_5593985155_5593985156" type="static" programID="normal" offset="0">
-    <phase duration="50" state="GggrrrGGg" />
-    <phase duration="3" state="yyyrrrGyy" />
-    <phase duration="30" state="rrrGGgGrr" />
-    <phase duration="3" state="rrryyyyrr" />
-    <phase duration="1" state="rrrrrrrrr" />
+  <tlLogic id="GS_cluster_3791341333_9650215133" type="static" programID="normal" offset="0">
+    <phase duration="50" state="GgrG" />
+    <phase duration="3" state="Gyry" />
+    <phase duration="30" state="GrGr" />
+    <phase duration="3" state="Gryr" />
   </tlLogic>
   <tlLogic id="cluster_2373663197_3791797691_5593985155_5593985156" type="static" programID="main_priority" offset="0">
     <phase duration="65" state="GggrrrGGg" />
@@ -54,6 +47,13 @@
     <phase duration="35" state="GggrrrGGg" />
     <phase duration="3" state="yyyrrrGyy" />
     <phase duration="45" state="rrrGGgGrr" />
+    <phase duration="3" state="rrryyyyrr" />
+    <phase duration="1" state="rrrrrrrrr" />
+  </tlLogic>
+  <tlLogic id="cluster_2373663197_3791797691_5593985155_5593985156" type="static" programID="normal" offset="0">
+    <phase duration="50" state="GggrrrGGg" />
+    <phase duration="3" state="yyyrrrGyy" />
+    <phase duration="30" state="rrrGGgGrr" />
     <phase duration="3" state="rrryyyyrr" />
     <phase duration="1" state="rrrrrrrrr" />
   </tlLogic>

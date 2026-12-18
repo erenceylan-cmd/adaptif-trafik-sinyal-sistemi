@@ -151,7 +151,9 @@ def build_programs(net, cfg, out_path):
         main_ph = max(greens, key=lambda k: score(phases[k].state, True) - score(phases[k].state, False))
         side_ph = max((k for k in greens if k != main_ph), key=lambda k: score(phases[k].state, False))
 
-        for prog_id, d in cfg["programs"].items():
+        # SUMO en son yüklenen programı aktif yapar: "normal" en sona yazılır
+        ordered = sorted(cfg["programs"].items(), key=lambda kv: kv[0] == "normal")
+        for prog_id, d in ordered:
             el = ET.SubElement(root, "tlLogic", {"id": tls.getID(), "type": "static",
                                                  "programID": prog_id, "offset": "0"})
             for k, p in enumerate(phases):
