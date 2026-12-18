@@ -1,0 +1,36 @@
+# SUMO ağının OSM verisinden yeniden üretilmesi için ayarlar
+# Kullanım:  python sumo/build_network.py sumo/build_config.yaml
+#
+# Konum: İzmit, Oramiral Salim Dervişoğlu Caddesi (sahil yolu)
+# K1: Kocaelispor tesisleri girişi | K2: Balıkhan / sahil parkı çıkışı | K3: Büyükşehir Belediyesi girişi
+
+osm_file: sumo/osm/izmit_salim_dervisoglu.osm.xml.gz
+output_dir: sumo/network
+
+# Ana arter (kavşakları birbirine bağlayan cadde) — OSM'deki adı
+corridor_name: "Oramiral Salim Dervişoğllu Caddesi"
+# Ana arter bu boylam aralığında kırpılır (kavşaklara gelen ~300 m yaklaşım yolu kalsın)
+corridor_lon_range: [29.9195, 29.9365]
+
+# OSM'de "parking_aisle" (otopark içi yol) olarak etiketli ama kavşağın asıl kolu olan yollar
+promote_ways: ["586265580", "586265581"]   # Büyükşehir Belediyesi İç Yolu
+
+# OSM'de sinyal düğümleri kavşak düğümünden ayrı işaretlendiği için otomatik algılanmayan ışıklı kavşaklar
+# (kavşak kümesine ait herhangi bir OSM düğüm ID'si)
+force_tls_osm_nodes: ["2373663197"]       # Belediye kavşağı
+
+# Yan yolların kavşaktan itibaren ne kadarı ağa dahil edilsin (m)
+side_road_depth_m: 80
+
+# Yol türü hızları (m/s) — OSM'de hız sınırı yoksa kullanılır
+type_speeds:
+  highway.secondary: 13.89   # 50 km/s
+  highway.service: 8.33      # 30 km/s
+  highway.living_street: 5.56
+
+# Sinyal programları (tüm programlarda döngü süresi aynı: 86 sn)
+# main = ana arter yeşili, side = yan yol yeşili (sn). Sarılar 3 sn.
+programs:
+  normal:        { main: 50, side: 30 }
+  main_priority: { main: 65, side: 15 }
+  side_priority: { main: 35, side: 45 }

@@ -1,0 +1,29 @@
+# Kavşak ve ağ tanımı. Farklı bir trafik ağı kullanmak için sadece bu dosya
+# ve sumo/ klasörü değişir; kod değişmez.
+# Ağ ve eşleme sumo/build_network.py ile üretildi.
+
+location: "İzmit, Oramiral Salim Dervişoğlu Caddesi (sahil yolu)"
+
+network:
+  net_file: /sumo/network/network.net.xml
+  additional_files:
+    - /sumo/network/tls_programs.add.xml
+  scenario_dir: /sumo/scenarios
+
+# Batıdan doğuya sıralı ışıklı kavşaklar
+junctions:
+  - id: K1
+    name: "Kocaelispor tesisleri girişi"
+    tls_id: "GS_cluster_12470859312_2362602486_9650199440"
+  - id: K2
+    name: "Sahil parkı / Balıkhan çıkışı"
+    tls_id: "GS_cluster_3791341333_9650215133"
+  - id: K3
+    name: "Büyükşehir Belediyesi girişi"
+    tls_id: "cluster_2373663197_3791797691_5593985155_5593985156"
+
+# Her kavşakta tanımlı sinyal programları (sumo/network/tls_programs.add.xml)
+programs:
+  normal: normal                 # sabit zamanlı temel plan (ana 50 sn / yan 30 sn)
+  main_priority: main_priority   # ana artere öncelik (65 / 15)
+  side_priority: side_priority   # yan yola öncelik (35 / 45)

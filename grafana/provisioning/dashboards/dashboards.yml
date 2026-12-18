@@ -1,0 +1,10 @@
+apiVersion: 1
+
+# grafana/dashboards klasörüne konan her .json dashboard otomatik yüklenir
+providers:
+  - name: trafik
+    folder: Adaptif Trafik
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana-dashboards

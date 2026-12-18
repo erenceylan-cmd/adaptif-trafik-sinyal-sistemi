@@ -1,0 +1,7 @@
+# Windows'ta satır sonu sorununu önler (container içindeki .sh dosyaları LF olmalı)
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Dockerfile text eol=lf

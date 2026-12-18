@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
+.idea/
+
+# Simülasyon ve deney çıktıları (büyük dosyalar)
+results/*
+!results/.gitkeep
+sumo/**/*.out.xml
+sumo/**/output/
+sumo/network/_build/

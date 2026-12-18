@@ -1,0 +1,166 @@
+name: ${COMPOSE_PROJECT_NAME:-adaptif-trafik}
+
+# Ortak ayarlar: tüm uygulama servisleri .env dosyasını okur
+x-app-env: &app-env
+  env_file: .env
+
+services:
+  # ------------------------------------------------------------------
+  # Apache Kafka (tek broker, KRaft modu — Zookeeper yok)
+  # ------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.9.0
+    hostname: kafka
+    ports:
+      - "29092:29092"   # bilgisayarınızdan erişim: localhost:29092
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://kafka:9093,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS}
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
+
+  # Topic'leri .env'deki adlarla oluşturur ve kapanır
+  kafka-init:
+    image: apache/kafka:3.9.0
+    <<: *app-env
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for t in $$TOPIC_RAW $$TOPIC_METRICS $$TOPIC_DECISIONS $$TOPIC_APPLIED $$TOPIC_RUNS $$TOPIC_STATS; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$KAFKA_BOOTSTRAP \
+            --create --if-not-exists --topic $$t \
+            --partitions $$TOPIC_PARTITIONS --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$KAFKA_BOOTSTRAP --list
+    restart: "no"
+
+  # ------------------------------------------------------------------
+  # ClickHouse (analitik / zaman serisi saklama)
+  # Kafka Engine tabloları topic'leri doğrudan okur (yazma kodu gerekmez)
+  # ------------------------------------------------------------------
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    <<: *app-env
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"   # HTTP arayüzü
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --query 'SELECT 1' > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ------------------------------------------------------------------
+  # Grafana (gerçek zamanlı dashboard)
+  # ------------------------------------------------------------------
+  grafana:
+    build:
+      context: ./grafana
+      args:
+        CH_PLUGIN_VERSION: ${GRAFANA_CH_PLUGIN_VERSION}
+    <<: *app-env
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
+
+  # ------------------------------------------------------------------
+  # Spark Structured Streaming (pencere tabanlı analiz)
+  # ------------------------------------------------------------------
+  spark:
+    build: ./services/spark
+    <<: *app-env
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command: >
+      /opt/spark/bin/spark-submit
+      --master local[*]
+      --driver-memory ${SPARK_DRIVER_MEMORY}
+      --conf spark.sql.shuffle.partitions=3
+      --conf spark.ui.showConsoleProgress=false
+      /app/job.py
+    ports:
+      - "4040:4040"   # Spark UI
+    volumes:
+      - ./services/spark:/app:ro
+
+  # ------------------------------------------------------------------
+  # SUMO + TraCI üreticisi (3. aşamada tamamlanacak)
+  # Çalıştırma: docker compose --profile sim up
+  # ------------------------------------------------------------------
+  producer:
+    build: ./services/producer
+    <<: *app-env
+    profiles: ["sim"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command: ["python", "-u", "main.py"]
+    volumes:
+      - ./config:/config:ro
+      - ./sumo:/sumo
+      - ./results:/results
+
+  # ------------------------------------------------------------------
+  # Sahte veri üreticisi: SUMO olmadan tüm topic'lere örnek veri basar.
+  # Grafana dashboard'unu ve ClickHouse'u bağımsız geliştirmek içindir.
+  # Çalıştırma: docker compose --profile fake up
+  # ------------------------------------------------------------------
+  fake-generator:
+    build: ./services/producer
+    <<: *app-env
+    profiles: ["fake"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command: ["python", "-u", "fake_generator.py"]
+
+volumes:
+  kafka-data:
+  clickhouse-data:
+  grafana-data:
