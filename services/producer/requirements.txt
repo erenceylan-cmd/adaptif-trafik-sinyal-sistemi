@@ -1,4 +1,6 @@
 eclipse-sumo==1.29.0
+# eclipse-sumo'nun derlendiği kütüphanelerle aynı sürüm olmalı (1.29.0.1 uyumsuz)
+sumo-data==1.29.0
 traci==1.29.0
 confluent-kafka==2.16.2
 PyYAML==6.0.2

@@ -58,6 +58,7 @@ def main():
                     vehicles = halting + random.randint(0, 4)
                     msg = {
                         "run_id": run_id, "junction_id": j, "lane_id": f"{j}_in_{lane}",
+                        "approach": "main" if lane < 2 else "side",
                         "program_id": program[j], "sim_time": float(sim_t), "ts_ms": ts,
                         "lanes_in_junction": LANES, "vehicle_count": vehicles,
                         "halting_count": halting, "waiting_time": halting * random.uniform(5, 15),
@@ -79,7 +80,9 @@ def main():
                         "run_id": run_id, "junction_id": j, "program_id": program[j],
                         "window_start_ms": win_start, "window_end_ms": win_end,
                         "steps": steps, "samples": len(rows), "avg_queue": avg_q,
-                        "max_queue": float(max(r["halting_count"] for r in rows) * LANES),
+                        "max_queue": float(max(r["halting_count"] for r in rows)),
+                        "queue_main_per_lane": sum(r["halting_count"] for r in rows if r["approach"] == "main") / max(1, sum(1 for r in rows if r["approach"] == "main")),
+                        "queue_side_per_lane": sum(r["halting_count"] for r in rows if r["approach"] == "side") / max(1, sum(1 for r in rows if r["approach"] == "side")),
                         "avg_waiting": sum(r["waiting_time"] for r in rows) / max(1, sum(r["vehicle_count"] for r in rows)),
                         "avg_speed": sum(r["mean_speed"] for r in rows) / len(rows),
                         "avg_occupancy": sum(r["occupancy"] for r in rows) / len(rows),

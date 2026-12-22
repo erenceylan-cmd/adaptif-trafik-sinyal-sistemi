@@ -26,25 +26,34 @@ Veri akışı ve mesaj formatları: [`docs/veri_sozlesmesi.md`](docs/veri_sozles
 
 ```bash
 git clone <repo-adresi>
-cd adaptif-trafik
+cd adaptif-trafik-sinyal-sistemi
 cp .env.example .env          # Windows PowerShell: copy .env.example .env
-
-# Tüm imajları indir ve derle (tek seferlik, ~5-7 GB indirme)
-docker compose --profile sim --profile fake pull --ignore-buildable
-docker compose --profile sim --profile fake build
+docker compose build          # tek seferlik, ~5-7 GB indirme
 ```
 
 ## Çalıştırma
 
+**Tek komutla tüm sistem** (Kafka, Spark, karar servisi, ClickHouse, Grafana ve bir SUMO koşusu):
+
 ```bash
-# Altyapı + analiz (Kafka, ClickHouse, Grafana, Spark)
 docker compose up -d
+docker compose logs -f producer decision     # koşunun ilerleyişi ve plan değişiklikleri
+```
 
-# SUMO simülasyonu ile tam sistem
-docker compose --profile sim up -d
+Varsayılan koşu `.env` dosyasındaki `SCENARIO`, `CONTROL_MODE` ve `SEED` ile belirlenir.
 
-# SUMO olmadan sahte veriyle (dashboard geliştirmek için)
-docker compose --profile fake up -d
+**Deneyler** (3 senaryo × 2 kontrol modu × 3 tohum = 18 koşu):
+
+```bash
+python scripts/run_experiments.py
+```
+
+Her koşunun SUMO çıktıları `results/<run_id>/` altına, koşu listesi `results/runs.csv` dosyasına yazılır.
+
+**SUMO olmadan sahte veriyle** (dashboard geliştirmek için):
+
+```bash
+docker compose --profile fake up -d --scale producer=0
 ```
 
 | Arayüz | Adres |
@@ -54,18 +63,28 @@ docker compose --profile fake up -d
 | ClickHouse HTTP | http://localhost:8123 |
 | Kafka (dışarıdan) | localhost:29092 |
 
-Durdurmak: `docker compose --profile sim --profile fake down`
-Tüm verileri silip sıfırlamak: `docker compose --profile sim --profile fake down -v`
+Durdurmak: `docker compose --profile fake down`
+Tüm verileri silip sıfırlamak: `docker compose --profile fake down -v`
 
-## Altyapı kontrolü
+## Senaryolar
 
-```bash
-docker compose --profile fake up -d
-docker compose logs -f spark            # pencere özetleri konsolda akmalı
-docker compose exec clickhouse clickhouse-client --user traffic --password traffic123 \
-  --query "SELECT junction_id, count() FROM traffic.raw GROUP BY junction_id"
-docker compose --profile sim run --rm producer   # SUMO sürümü ve topic listesi yazmalı
-```
+| Senaryo | Açıklama |
+|---|---|
+| S1 | Normal trafik: ana yolda her yönde 500 araç/saat, yan yollardan 60–100 araç/saat |
+| S2 | Ani talep artışı: 600–1200 sn arası doğu yönünde +500 araç/saat |
+| S3 | Bozulma: 600–1200 sn arası K2–K3 arasında hız 4 m/s'ye düşer + K3 yan yolundan +200 araç/saat |
+
+Dosyalar: `sumo/scenarios/`. Simülasyon süresi 1800 sn; tohum değiştikçe araç gelişleri rastgele değişir.
+
+## Eşik mantığı
+
+Karar servisi (`services/decision`) her kavşak ve her pencere için:
+1. Kuyruk, bekleme ve doluluk göstergelerinden **düşük / orta / yüksek** seviyeyi belirler (hysteresis ile).
+2. Yüksek seviye **2 ardışık pencere** sürerse, yan yol kuyruğu ana yolun 1,5 katını geçiyorsa `side_priority`, aksi halde `main_priority` planını seçer.
+3. **3 ardışık düşük** pencereden sonra `normal` plana döner.
+4. İki plan değişikliği arasında en az **90 sn** (simülasyon) bekler.
+
+Tüm eşikler `config/control.yaml` dosyasındadır.
 
 ## Trafik ağı
 

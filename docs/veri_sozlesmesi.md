@@ -27,7 +27,8 @@ Kontrol kararı Spark içinde **verilmez**. Spark sadece analiz eder, kararı ay
 ## `traffic.raw` — her simülasyon adımında, her giriş şeridi için 1 mesaj (producer)
 | Alan | Tip | Açıklama |
 |---|---|---|
-| run_id, junction_id, lane_id | string | K1, `K1_in_0` vb. |
+| run_id, junction_id, lane_id | string | kavşak (K1..K3) ve SUMO şerit ID'si |
+| approach | string | `main` (ana arter) / `side` (yan yol) |
 | program_id | string | o anki sinyal planı |
 | sim_time | double | simülasyon saniyesi |
 | ts_ms | long | mesajın üretildiği an (gecikme ölçümünün başlangıcı) |
@@ -44,7 +45,9 @@ Kontrol kararı Spark içinde **verilmez**. Spark sadece analiz eder, kararı ay
 | run_id, junction_id, program_id | string | |
 | window_start_ms, window_end_ms | long | pencere sınırları |
 | steps, samples | int | penceredeki adım / mesaj sayısı |
-| avg_queue, max_queue | double | kavşaktaki ortalama / en yüksek duran araç sayısı |
+| avg_queue | double | kavşağa giren şeritlerdeki toplam duran araç (adım ortalaması) |
+| max_queue | double | pencerede tek şeritte görülen en uzun kuyruk |
+| queue_main_per_lane, queue_side_per_lane | double | ana arter / yan yol şeritlerinde şerit başına ortalama kuyruk |
 | avg_waiting | double | araç başına ortalama bekleme (sn) |
 | avg_speed | double | m/s |
 | avg_occupancy | double | % |
@@ -58,7 +61,7 @@ Kontrol kararı Spark içinde **verilmez**. Spark sadece analiz eder, kararı ay
 | run_id, junction_id | string | |
 | decision_ts_ms | long | karar anı |
 | level, prev_level | string | low / medium / high |
-| action | string | `switch` (plan değişsin) / `hold` |
+| action | string | `switch` (plan değişsin) / `hold` (değişiklik yok) / `observe` (sabit zamanlı koşuda, uygulanmaz) |
 | from_program, to_program | string | |
 | reason | string | kısa açıklama, ör. `avg_queue=27.3>=25 (2 pencere)` |
 | consecutive | int | ardışık yüksek pencere sayısı |

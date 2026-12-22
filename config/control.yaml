@@ -1,18 +1,25 @@
-# Eşik tabanlı karar servisinin ayarları (3. aşamada kalibre edilecek — TASLAK)
+# Eşik tabanlı karar servisinin ayarları (services/decision)
+# Göstergeler Spark'ın traffic.metrics mesajlarından gelir; tüm değerler KAVŞAK başınadır.
 
-# Yoğunluk seviyeleri: gösterge >= medium ise "orta", >= high ise "yüksek"
+# Yoğunluk seviyesi: herhangi bir gösterge "high" eşiğini aşarsa yüksek,
+# "medium" eşiğini aşarsa orta, aksi halde düşük.
 thresholds:
-  avg_queue:     { medium: 15, high: 25 }    # kavşaktaki duran araç sayısı
-  avg_waiting:   { medium: 20, high: 45 }    # araç başına bekleme (sn)
-  avg_occupancy: { medium: 20, high: 35 }    # doluluk (%)
+  avg_queue:     { medium: 4,  high: 8 }     # kavşağa giren şeritlerde ortalama duran araç sayısı
+  avg_waiting:   { medium: 20, high: 40 }    # araç başına ortalama birikmiş bekleme (sn)
+  avg_occupancy: { medium: 15, high: 25 }    # şerit doluluğu (%)
 
-# Yüksek yoğunluk kaç ardışık pencere sürerse plan değişir
+# Hysteresis: bir seviyeden aşağı inmek için gösterge, o seviyenin eşiğinin
+# bu oranının altına düşmelidir (ör. yüksekten inmek için avg_queue < 8 * 0.75 = 6).
+hysteresis_ratio: 0.75
+
+# Yüksek yoğunluk kaç ardışık pencere sürerse öncelikli plana geçilir
 high_consecutive_windows: 2
-# Normale dönmek için kaç ardışık "düşük" pencere gerekir
+# Normal plana dönmek için kaç ardışık "düşük" pencere gerekir
 low_consecutive_windows: 3
-
-# Hysteresis: seviyeden aşağı inmek için eşiğin bu oranın altına düşmek gerekir
-hysteresis_ratio: 0.8
 
 # İki plan değişikliği arasındaki en kısa süre (simülasyon saniyesi)
 min_switch_interval_s: 90
+
+# Hangi öncelikli plan seçilecek: yan yol kuyruğu (şerit başına) ana yolun
+# bu katını geçerse yan yola, aksi halde ana arter yönüne öncelik verilir.
+side_priority_ratio: 1.5

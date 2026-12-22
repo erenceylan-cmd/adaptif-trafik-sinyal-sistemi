@@ -4,6 +4,10 @@
 
 location: "İzmit, Oramiral Salim Dervişoğlu Caddesi (sahil yolu)"
 
+# Kavşakları bağlayan ana arterin SUMO ağındaki sokak adı (OSM'deki yazımıyla).
+# Bu adı taşıyan şeritler "ana yol", diğerleri "yan yol" sayılır.
+corridor_name: "Oramiral Salim Dervişoğllu Caddesi"
+
 network:
   net_file: /sumo/network/network.net.xml
   additional_files:

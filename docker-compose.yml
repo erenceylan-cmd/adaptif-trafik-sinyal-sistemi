@@ -128,28 +128,54 @@ services:
       - "4040:4040"   # Spark UI
     volumes:
       - ./services/spark:/app:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4040/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    restart: unless-stopped
 
   # ------------------------------------------------------------------
-  # SUMO + TraCI üreticisi (3. aşamada tamamlanacak)
-  # Çalıştırma: docker compose --profile sim up
+  # Eşik tabanlı karar servisi (kontrol katmanı, Spark'tan ayrı)
   # ------------------------------------------------------------------
-  producer:
-    build: ./services/producer
+  decision:
+    build: ./services/decision
     <<: *app-env
-    profiles: ["sim"]
     depends_on:
       kafka-init:
         condition: service_completed_successfully
     command: ["python", "-u", "main.py"]
     volumes:
       - ./config:/config:ro
-      - ./sumo:/sumo
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------
+  # SUMO + TraCI üreticisi: simülasyonu çalıştırır, veriyi Kafka'ya basar,
+  # karar servisinin kararlarını uygular. Bir koşu bitince kapanır.
+  # Senaryo/mod/tohum .env'den gelir; deneyler: python scripts/run_experiments.py
+  # ------------------------------------------------------------------
+  producer:
+    build: ./services/producer
+    <<: *app-env
+    depends_on:
+      spark:
+        condition: service_healthy
+      decision:
+        condition: service_started
+      clickhouse:
+        condition: service_healthy
+    command: ["python", "-u", "main.py"]
+    volumes:
+      - ./config:/config:ro
+      - ./sumo:/sumo:ro
       - ./results:/results
+    restart: "no"
 
   # ------------------------------------------------------------------
   # Sahte veri üreticisi: SUMO olmadan tüm topic'lere örnek veri basar.
   # Grafana dashboard'unu ve ClickHouse'u bağımsız geliştirmek içindir.
-  # Çalıştırma: docker compose --profile fake up
+  # Çalıştırma: docker compose --profile fake up -d --scale producer=0
   # ------------------------------------------------------------------
   fake-generator:
     build: ./services/producer

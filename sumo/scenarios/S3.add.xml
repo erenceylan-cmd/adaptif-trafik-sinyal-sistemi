@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S3: K2-K3 arasında (doğu yönü) 600-1200 sn arası kaza/yol çalışması nedeniyle hız 4 m/s'ye düşer -->
+<additional>
+    <variableSpeedSign id="kaza_K2_K3" lanes="114849834#11_0">
+        <step time="600" speed="4"/>
+        <step time="1200" speed="13.89"/>
+    </variableSpeedSign>
+</additional>
