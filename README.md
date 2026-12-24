@@ -50,6 +50,21 @@ python scripts/run_experiments.py
 
 Her koşunun SUMO çıktıları `results/<run_id>/` altına, koşu listesi `results/runs.csv` dosyasına yazılır.
 
+**Sonuç analizi** (tablolar ve grafikler; `pip install matplotlib` gerekir):
+
+```bash
+python scripts/analyze_results.py
+```
+
+Çıktılar: `results/sonuc_tablosu.csv` (ortalama ± std), `results/iyilesme.csv` (% değişim),
+`results/sonuc_ozeti.md` ve `results/grafikler/*.png`. Sistem açıksa kuyruk, uçtan uca gecikme ve
+işlenen kayıt/sn ClickHouse'tan da okunur.
+
+**Dashboard:** Grafana'da *Adaptif Trafik → Adaptif Trafik Sinyal Kontrolü*. Üstteki **Koşu** listesinden
+koşu seçilir; canlı koşu için varsayılan zaman aralığı son 30 dakikadır, eski koşular için aralığı genişletin.
+Paneller: kavşakların anlık durumu ve seçili plan, kuyruk, bekleme, plan değişikliği zaman çizelgesi,
+uçtan uca gecikme, Spark işlenen kayıt/sn, hız ve doluluk.
+
 **SUMO olmadan sahte veriyle** (dashboard geliştirmek için):
 
 ```bash
@@ -63,6 +78,8 @@ docker compose --profile fake up -d --scale producer=0
 | ClickHouse HTTP | http://localhost:8123 |
 | Kafka (dışarıdan) | localhost:29092 |
 
+Teslim için kaynak kod dosyası: `python scripts/bundle_source.py <grupNo>` → `<grupNo>_kaynakkod.txt`
+
 Durdurmak: `docker compose --profile fake down`
 Tüm verileri silip sıfırlamak: `docker compose --profile fake down -v`
 
@@ -75,6 +92,18 @@ Tüm verileri silip sıfırlamak: `docker compose --profile fake down -v`
 | S3 | Bozulma: 600–1200 sn arası K2–K3 arasında hız 4 m/s'ye düşer + K3 yan yolundan +200 araç/saat |
 
 Dosyalar: `sumo/scenarios/`. Simülasyon süresi 1800 sn; tohum değiştikçe araç gelişleri rastgele değişir.
+
+## Sonuçlar
+
+3 senaryo × 2 mod × 3 tohum = 18 koşu (1800 sn simülasyon). Adaptifin sabit zamanlıya göre değişimi:
+
+| Senaryo | Bekleme süresi | Seyahat süresi | Duruş sayısı | Throughput | CO₂/araç |
+|---|---|---|---|---|---|
+| S1 Normal | −20,6% | −7,0% | −13,7% | +0,6% | −5,3% |
+| S2 Talep artışı | −28,2% | −11,0% | −19,0% | +8,9% | −8,3% |
+| S3 Bozulma | −26,2% | −10,4% | −21,2% | +2,7% | −8,7% |
+
+Ortalama uçtan uca gecikme ~3,4 sn; veri hattı ~90 kayıt/sn (SIM_SPEED=10).
 
 ## Eşik mantığı
 

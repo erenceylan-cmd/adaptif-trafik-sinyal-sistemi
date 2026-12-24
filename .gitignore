@@ -12,3 +12,4 @@ results/*
 sumo/**/*.out.xml
 sumo/**/output/
 sumo/network/_build/
+*_kaynakkod.txt

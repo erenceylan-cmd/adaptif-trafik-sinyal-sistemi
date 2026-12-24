@@ -1,0 +1,460 @@
+{
+  "uid": "adaptif-trafik",
+  "title": "Adaptif Trafik Sinyal Kontrolü",
+  "tags": [
+    "trafik",
+    "sumo"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "description": "İzmit Salim Dervişoğlu Cd. K1-K3 kavşakları: gerçek zamanlı durum, sinyal planı, kuyruk/bekleme ve kontrol değişiklikleri.",
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "run_id",
+        "label": "Koşu",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT run_id FROM traffic.runs WHERE event = 'start' ORDER BY ts DESC",
+        "definition": "SELECT run_id FROM traffic.runs WHERE event = 'start' ORDER BY ts DESC",
+        "refresh": 2,
+        "sort": 0,
+        "includeAll": false,
+        "multi": false,
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "table",
+      "title": "Kavşakların anlık durumu ve seçili sinyal planı",
+      "description": "Her kavşak için karar servisinin son değerlendirmesi: yoğunluk seviyesi, aktif plan, son karar.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT junction_id AS `Kavşak`, argMax(level, ts) AS `Yoğunluk seviyesi`, argMax(if(action='switch', to_program, from_program), ts) AS `Seçili plan`, argMax(action, ts) AS `Son karar`, argMax(reason, ts) AS `Gerekçe`, max(ts) AS `Zaman` FROM traffic.decisions WHERE run_id = '${run_id}' GROUP BY junction_id ORDER BY junction_id",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Yoğunluk seviyesi"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "low": {
+                        "text": "Düşük",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "medium": {
+                        "text": "Orta",
+                        "color": "yellow",
+                        "index": 1
+                      },
+                      "high": {
+                        "text": "Yüksek",
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 14,
+        "h": 7
+      },
+      "id": 1,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Uçtan uca gecikme (ortalama)",
+      "description": "SUMO'da verinin üretilmesinden kararın sinyale uygulanmasına kadar geçen süre.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT avg(e2e_latency_ms) AS `Ortalama`, quantile(0.95)(e2e_latency_ms) AS `p95`, count() AS `Plan değişikliği` FROM traffic.applied WHERE run_id = '${run_id}'",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Plan değişikliği"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 10,
+        "h": 7
+      },
+      "id": 2,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Kuyruk uzunluğu (kavşağa giren şeritlerde duran araç)",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT window_end AS time, avgIf(avg_queue, junction_id='K1') AS K1, avgIf(avg_queue, junction_id='K2') AS K2, avgIf(avg_queue, junction_id='K3') AS K3 FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 9
+      },
+      "id": 3,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ortalama bekleme süresi (araç başına)",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT window_end AS time, avgIf(avg_waiting, junction_id='K1') AS K1, avgIf(avg_waiting, junction_id='K2') AS K2, avgIf(avg_waiting, junction_id='K3') AS K3 FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 9
+      },
+      "id": 4,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Kontrol değişiklikleri zaman çizelgesi (aktif sinyal planı)",
+      "description": "Her pencerede kavşakta çalışan sinyal programı. Renk değişimi = karar servisinin plan değişikliği.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT window_end AS time, anyIf(program_id, junction_id='K1') AS K1, anyIf(program_id, junction_id='K2') AS K2, anyIf(program_id, junction_id='K3') AS K3 FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "normal": {
+                  "text": "normal",
+                  "color": "#9c9c9c",
+                  "index": 0
+                },
+                "main_priority": {
+                  "text": "ana yol öncelikli",
+                  "color": "#257de0",
+                  "index": 1
+                },
+                "side_priority": {
+                  "text": "yan yol öncelikli",
+                  "color": "#f47230",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "id": 5,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Uçtan uca gecikme (her plan değişikliği)",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT applied_ts AS time, junction_id, e2e_latency_ms FROM traffic.applied WHERE run_id = '${run_id}' ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 8,
+            "showPoints": "always"
+          },
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "id": 6,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Spark: işlenen kayıt/sn",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT ts AS time, input_rows_per_sec AS `Gelen kayıt/sn`, processed_rows_per_sec AS `İşlenen kayıt/sn` FROM traffic.pipeline_stats WHERE run_id = '${run_id}' AND input_rows > 0 ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "id": 7,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Ortalama hız ve doluluk",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT window_end AS time, avg(avg_speed)*3.6 AS `Ortalama hız (km/s)`, avg(avg_occupancy) AS `Doluluk (%)` FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
+          "pluginVersion": "4.4.0"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "id": 8,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}
