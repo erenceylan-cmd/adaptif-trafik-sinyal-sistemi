@@ -147,6 +147,10 @@
               {
                 "id": "unit",
                 "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
               }
             ]
           }
