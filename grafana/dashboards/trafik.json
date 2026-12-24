@@ -426,7 +426,7 @@
           "editorType": "sql",
           "queryType": "table",
           "format": 1,
-          "rawSql": "SELECT window_end AS time, avg(avg_speed)*3.6 AS `Ortalama hız (km/s)`, avg(avg_occupancy) AS `Doluluk (%)` FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
+          "rawSql": "SELECT window_end AS time, avg(avg_speed)*3.6 AS `Ortalama hız (km/sa)`, avg(avg_occupancy) AS `Doluluk (%)` FROM traffic.metrics WHERE run_id = '${run_id}' GROUP BY time ORDER BY time",
           "pluginVersion": "4.4.0"
         }
       ],
